@@ -53,14 +53,16 @@ new".
 - **What it does not do.** It reveals nothing about discrete logarithms. Secp256k1, ECDSA and Bitcoin keys are
   unaffected.
 
-The general case, where `f` has roots (`E` has 2-torsion), is also stated precisely:
+**Theorem (`autocorrelation`, the general case, also fully proved).** When `f` has roots (`E` has 2-torsion), for
+every `T = (t, y_T)` with `y_T ≠ 0`:
 
 ```
 A(T) = −χ(−1) · ( a(E_{∞,t}) + Σ_{f(e)=0} χ(t − e) · a(E_{e,t}) ),     E_{e,t} : w² = (x − t)·f(x)/(x − e).
 ```
 
-It is checked numerically on 14 859 cases (all primes 11…599, both even and odd group order). In Lean its proof is
-still `sorry`, because it needs 2-descent (Kummer characters of `E/2E`), which Mathlib does not have yet.
+The factor `χ(t − e) = δ_e(T)` is the 2-descent character. The usual route goes through the injectivity of the Kummer
+map `E/2E → (F*/F*²)^R`, which Mathlib does not have. This proof avoids it by counting (see the sketch below). The
+identity was also checked numerically on 14 859 cases (all primes 11…599, both even and odd group order).
 
 ## Status of the formalization
 
@@ -71,14 +73,18 @@ still `sorry`, because it needs 2-descent (Kummer characters of `E/2E`), which M
 | `pointwise` | `ε(U)·ε(U+T) = χ(−1)·χ(x(2U+T) − t)` | proved |
 | `sum_double_shift` | without 2-torsion, `U ↦ 2U + T` is a bijection | proved |
 | `sum_xi` | `Σ_P χ(x(P) − t) = 1 + Σ_x χ((x − t)·f(x))` | proved |
-| **`autocorrelation_odd`** | **the main theorem above** | **proved** |
-| `autocorrelation` | general case with 2-torsion | statement only (`sorry`) |
+| **`autocorrelation_odd`** | **main theorem, odd group order** | **proved** |
+| `sum_quadratic` | `Σ_x χ(x² + bx + c) = −1` if `b² − 4c ≠ 0` | proved |
+| `delta_add` | `δ_e(P + Q) = δ_e(P)·δ_e(Q)`: 2-descent character is a homomorphism | proved |
+| `sum_delta`, `sum_delta_delta` | `Σ_P δ_e(P) = 0`, `Σ_P δ_e(P)δ_{e′}(P) = 0` for `e ≠ e′` | proved |
+| `halfCount_eq_bfun` | `#{U : 2U = Q} = 1 + Σ_e δ_e(Q)` for every point `Q` | proved |
+| **`autocorrelation`** | **main theorem, general case with 2-torsion** | **proved** |
 
 The group law, the points and the curve equation all come from Mathlib (`WeierstrassCurve.Affine.Point`). The file
 defines nothing beyond the signs `ε`, `ξ` and the two trace sums.
 
-`#print axioms EllipticLegendre.autocorrelation_odd` gives `[propext, Classical.choice, Quot.sound]`, the standard axioms
-of Lean with no `sorryAx`.
+`#print axioms` for `autocorrelation_odd` and for `autocorrelation` gives `[propext, Classical.choice, Quot.sound]`,
+the standard axioms of Lean. There is no `sorry` anywhere in the file.
 
 ## Building
 
@@ -99,6 +105,19 @@ Checked with Lean `v4.36.0` and Mathlib `v4.36.0`.
 3. **Point count.** Over each `x` lie `1 + χ(f(x))` points, and `Σ_x χ(x − t) = 0`. Hence
    `Σ_P χ(x(P) − t) = 1 + Σ_x χ((x − t)·f(x)) = −a(E_{∞,t})`.
 
+**General case.** Doubling is no longer a bijection, so we count its fibers.
+
+4. **`δ_e` is a homomorphism.** If `P`, `Q`, `−(P+Q)` lie on the line `y = ℓ(x)`, then `f(x) − ℓ(x)² = ∏(x − xᵢ)`.
+   At `x = e` this gives `∏(xᵢ − e) = ℓ(e)²`, a square. The translation by the 2-torsion point `(e, 0)` is handled by
+   `(x(P + (e,0)) − e)(x(P) − e) = f′(e)`.
+5. **Three character sums.** `Σ_P δ_e(P) = 0` and `Σ_P δ_e(P)δ_{e′}(P) = 0` reduce to `Σ_x χ(quadratic) = −1`. That
+   lemma is proved by counting points on the hyperbola `y² = x² − d`, which correspond to the `q − 1` solutions of `uv = d`.
+6. **Fibers of doubling.** Put `a(Q) = #{U : 2U = Q}` and `b(Q) = 1 + Σ_e δ_e(Q)`. Then
+   `Σ a² = Σ ab = Σ b² = #E · (1 + #R)`, so `Σ (a − b)² = 0` and `a = b` everywhere. This replaces the injectivity of the
+   Kummer map.
+7. **Assembly.** `Σ_U ξ(2U + T) = Σ_Q b(Q)·ξ(Q + T) = S₁ + Σ_e δ_e(T)·S_e`, where `S₁ = −a(E_{∞,t})` and
+   `S_e = Σ_P δ_e(P)ξ(P) = −a(E_{e,t})`.
+
 ---
 
 ## Русская версия
@@ -108,7 +127,7 @@ Checked with Lean `v4.36.0` and Mathlib `v4.36.0`.
 чему равна автокорреляция `A(T) = Σ_U ε(U)·ε(U+T)`. В просмотренной литературе (Мерай, Чен, Чен–Сяо, Лю–Чжань–Ван,
 Кохель–Шпарлинский, обзор Винтерхофа) для таких сумм есть только верхние оценки.
 
-**Результат (доказан в Lean полностью).** Если у `f` нет корней (порядок группы нечётный), то
+**Результат (доказан в Lean полностью, без `sorry`).** Если у `f` нет корней (порядок группы нечётный), то
 
 ```
 A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
@@ -124,8 +143,10 @@ A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
 
 К дискретному логарифму и безопасности Bitcoin формула отношения не имеет.
 
-**Общий случай** (у `f` есть корни) сформулирован точно и проверен численно на 14 859 тождествах. Его доказательство в
-Lean пока `sorry`: нужен 2-спуск, которого нет в Mathlib.
+**Общий случай** (у `f` есть корни) тоже доказан:
+`A(T) = −χ(−1)·( a(E_{∞,t}) + Σ_{f(e)=0} χ(t − e)·a(E_{e,t}) )`.
+Инъективность отображения Куммера, которой нет в Mathlib, заменена подсчётом. Число решений `2U = Q` равно
+`1 + Σ_e δ_e(Q)`: сумма квадратов разностей двух сторон равна нулю.
 
 Новизна заявлена только в пределах проверенных источников. Приёмы классические, и формула может быть известна
 специалистам.
