@@ -2,6 +2,11 @@
 
 *Русская версия ниже.*
 
+> **LLM-generated.** The Lean proofs and this README were written by an AI assistant (a large language model) under
+> the direction of the repository owner. Lean's kernel checks every proof (no `sorry`, standard axioms only). The
+> kernel does not check the surrounding claims: the novelty statement, the literature survey and the numerical
+> experiments.
+
 ## The problem
 
 Take an elliptic curve `E : y² = f(x)`, `f(x) = x³ + a₂x² + a₄x + a₆`, over a finite field `F_q` of odd characteristic.
@@ -121,6 +126,10 @@ Checked with Lean `v4.36.0` and Mathlib `v4.36.0`.
 ---
 
 ## Русская версия
+
+> **Сгенерировано LLM.** Доказательства на Lean и этот README написаны ИИ-ассистентом (большой языковой моделью) под
+> руководством владельца репозитория. Ядро Lean проверяет каждое доказательство (без `sorry`, только стандартные
+> аксиомы). Сопутствующие утверждения ядро не проверяет: новизну, обзор литературы и численные эксперименты.
 
 **Задача.** Для эллиптической кривой `y² = f(x)` над конечным полем нечётной характеристики каждой точке сопоставляется
 знак `ε(P) = χ(y(P))`, символ Лежандра её ординаты. Вопрос: насколько знак точки `U` связан со знаком `U + T`, то есть
