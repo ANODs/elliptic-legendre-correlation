@@ -38,7 +38,9 @@ elliptic curve.**
 
 We did not find this identity in the literature listed above. Its ingredients are classical (the chord formula and point
 counting), so it may well be known to specialists. Treat the claim as "new as far as we could check", not as "certainly
-new".
+new". In fact the identity is equivalent to an isogeny decomposition of a Prym variety that follows from classical
+theory (see [Structural explanation](#structural-explanation-a-prym-decomposition) below). What may be new is only the
+explicit identification of the factors and the elementary, formally verified proof.
 
 ## What it gives
 
@@ -63,6 +65,56 @@ A(T) = −χ(−1) · ( a(E_{∞,t}) + Σ_{f(e)=0} χ(t − e) · a(E_{e,t}) ), 
 The factor `χ(t − e) = δ_e(T)` is the 2-descent character. The usual route goes through the injectivity of the Kummer
 map `E/2E → (F*/F*²)^R`, which Mathlib does not have. This proof avoids it by counting (see the sketch below). The
 identity was also checked numerically on 14 859 cases (all primes 11…599, both even and odd group order).
+
+## Structural explanation: a Prym decomposition
+
+*This section is not formalized. The point counts are checked numerically; the geometric argument is a sketch.*
+
+**The cover.** Let `C_T → E` be the double cover `w² = y(U)·y(U+T)`. The function `y·τ_T^*y` has odd order at exactly 8
+points (the three zeros of `y`, the three zeros of `y(U+T)`, and the poles at `O` and `−T`), so `C_T` has genus 5 and
+
+```
+#C_T(F_q) = #E(F_q) + A(T),   that is,   A(T) = −a(Prym(C_T/E)),
+```
+
+where `Prym(C_T/E)` is a 4-dimensional abelian variety. The theorems above say that its trace is the sum of four
+genus-1 traces. Since `autocorrelation` holds over every finite field, it holds over every `F_{q^n}`. Tate's isogeny
+theorem then turns it into an isogeny over `F_q`:
+
+```
+Prym(C_T/E) ~ E_{∞,t}^{(−1)} × ∏_{Galois orbits of roots e of f} Res_{F_q(e)/F_q} E_{e,t}^{(e−t)}.
+```
+
+Here `E^{(d)}` is the quadratic twist by `d`, so `E_{∞,t}^{(−1)} : w² = (t − x)·f(x)` and
+`E_{e,t}^{(e−t)} : (e − t)·w² = (x − t)·f(x)/(x − e)`, and `Res` is restriction of scalars. Conversely, the isogeny
+gives back the theorem. When `f` has no root in `F_q`, the three roots form one orbit of length 3. Its restriction of
+scalars has trace 0 over `F_q`, which is why only `E_{∞,t}` appears in `autocorrelation_odd`.
+
+**Numerical check.** [`scripts/prym_lpoly_check.py`](scripts/prym_lpoly_check.py) (pure Python, about 15 s) counts
+points of `C_T` over `F_{p^n}` by direct point addition and builds its L-polynomial. Separately, it computes the traces
+of the genus-1 curves by direct character sums. For 12 curves (`p = 5, 7, 11, 13`, with `f` having 0, 1 or 3 roots in
+`F_p`), `L_E` divides `L_{C_T}` and the quotient equals the product of the genus-1 factors coefficient by coefficient.
+For `p = 5, 7` the trace over `F_{p^6}` matches the prediction from `n ≤ 5`, which confirms genus 5. Because the
+theorem already holds over every finite field, this is a check of the point count `#C_T = #E + A` and of how the
+twists and Weil restrictions are arranged, not an independent test of the theorem.
+
+**Why it holds (sketch).**
+
+1. `pointwise` gives `y(U)·y(U+T) = −(x(2U+T) − t)·(square)`. So `C_T` is birational to the pullback of the double cover
+   `D : v² = −(x − t)` of `E` along `φ : U ↦ 2U + T`.
+2. `D` is a bielliptic curve of genus 2, branched over `±T`. Its other elliptic quotient is `(vy)² = −(x − t)·f(x)`,
+   which is `E_{∞,t}^{(−1)}`, so `Jac(D) ~ E × E_{∞,t}^{(−1)}`.
+3. `φ` is étale of degree 4 with deck group `E[2]` acting by translations. So `C_T → D` is an étale Galois cover with
+   group `(ℤ/2)²`; Riemann–Hurwitz checks out: `2·5 − 2 = 4·(2·2 − 2)`.
+4. The Kani–Rosen relation for `(ℤ/2)²` ([Kani–Rosen 1989](https://doi.org/10.1007/BF01442878)) gives
+   `Jac(C_T) ~ Jac(D) × E₁ × E₂ × E₃`. Here `E_i` is the one-dimensional Prym of the étale double cover
+   `C_T/H_i → D`, and `H_i` runs over the three subgroups of order 2.
+5. The subgroups `H_i` correspond to the points `(e, 0)`, and Galois permutes them as it permutes the roots `e`. The
+   theorem identifies each `E_i` with a twist of `E_{e,t}`.
+
+The decomposition itself is therefore classical. A specialist would likely see the explicit identification of the three
+elliptic Pryms as a routine computation. The Lean proof does not use any of this: Mathlib has no Jacobians or Prym
+varieties, which is why it counts points instead.
 
 ## Status of the formalization
 
@@ -148,5 +200,14 @@ A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
 Инъективность отображения Куммера, которой нет в Mathlib, заменена подсчётом. Число решений `2U = Q` равно
 `1 + Σ_e δ_e(Q)`: сумма квадратов разностей двух сторон равна нулю.
 
-Новизна заявлена только в пределах проверенных источников. Приёмы классические, и формула может быть известна
-специалистам.
+**Структурное объяснение (не формализовано).** Пусть `C_T → E` — двойное накрытие `w² = y(U)·y(U+T)` рода 5. Тогда
+`#C_T = #E + A(T)`, то есть `A(T) = −a(Prym(C_T/E))`. Теорема верна над любым конечным полем, поэтому по теореме Тейта
+она равносильна изогении
+`Prym(C_T/E) ~ E_{∞,t}^{(−1)} × ∏_{орбиты корней e} Res E_{e,t}^{(e−t)}` (подкрутки на −1 и на `e − t`).
+Геометрическая причина: по `pointwise` кривая `C_T` получается подъёмом биэллиптической кривой рода 2
+`v² = −(x − t)` вдоль `U ↦ 2U + T`. Это неразветвлённое накрытие с группой `E[2] ≅ (ℤ/2)²`, и к нему применима теорема
+Кани–Розена. Скрипт [`scripts/prym_lpoly_check.py`](scripts/prym_lpoly_check.py) сравнивает L-многочлены: на 12
+кривых (`p = 5, 7, 11, 13`, все типы корней) они совпали.
+
+Новизна заявлена только в пределах проверенных источников. Само разложение следует из классической теории; новым может
+быть лишь явное отождествление сомножителей и элементарное доказательство, проверенное в Lean.
