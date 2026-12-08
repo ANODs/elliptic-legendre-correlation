@@ -1,7 +1,7 @@
 name = "EllipticLegendre"
 version = "0.1.0"
 keywords = ["math", "elliptic curves", "character sums"]
-defaultTargets = ["EllipticLegendre", "EllipticSpectrum"]
+defaultTargets = ["EllipticLegendre", "EllipticSpectrum", "EllipticHasse", "EllipticManin"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -17,3 +17,9 @@ name = "EllipticLegendre"
 
 [[lean_lib]]
 name = "EllipticSpectrum"
+
+[[lean_lib]]
+name = "EllipticHasse"
+
+[[lean_lib]]
+name = "EllipticManin"
