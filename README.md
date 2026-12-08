@@ -116,6 +116,92 @@ The decomposition itself is therefore classical. A specialist would likely see t
 elliptic Pryms as a routine computation. The Lean proof does not use any of this: Mathlib has no Jacobians or Prym
 varieties, which is why it counts points instead.
 
+## Spectrum: the Fourier transform of the signs
+
+*The identities in this section are formalized in [`EllipticSpectrum.lean`](EllipticSpectrum.lean). The bounds are
+not: they need the Riemann hypothesis for curves, which Mathlib does not have. The bounds are checked numerically and
+the argument for them is a sketch.*
+
+For a character `ψ` of the finite group `E(F_q)` put
+
+```
+S(ψ) = Σ_{P ∈ E(F_q)} ε(P) · ψ(P).
+```
+
+Along a cyclic group these numbers are the discrete Fourier transform of the sign sequence, and `|S(ψ)|²` is its power
+spectrum (the structure factor of the sequence).
+
+**Formalized identities.**
+
+- `spec_sq` (Wiener–Khinchin): `S(ψ)² = χ(−1) · Σ_T ψ(T) · A(T)`.
+- `power_spectrum_odd`: if `f` has no root, `S(ψ)² = χ(−1)·A(O) − Σ_{T≠O} ψ(T) · a(E_{∞,x(T)})`. The power spectrum is
+  the Fourier transform of the Frobenius traces of the curves `w² = (x − t)·f(x)`.
+- `eps_root_add`: for a root `e` of `f`, `ε(P + (e,0)) = χ(−f′(e)) · ε(P)`. A shift by a 2-torsion point multiplies
+  every sign by the same constant.
+- `spec_eq_zero` (extinction rule): if `ψ((e,0)) ≠ χ(−f′(e))`, then `S(ψ) = 0`.
+
+**Bounds (not formalized).** Let `R` be the number of roots of `f` in `F_q`.
+
+| `R` | bound on `\|S(ψ)\|²` | characters forced to `S(ψ) = 0` | max found, `\|S\|²/q` |
+|---|---|---|---|
+| 0 | `4q` | none | 3.9996 |
+| 1 | `8q` | half | 7.993 |
+| 3 | `16q` | three quarters | 15.997 |
+
+The Weil bound alone gives `16q` in all three cases, because `S(ψ)` is the trace of Frobenius on a 4-dimensional
+space. On the lines that are allowed to be nonzero, `|S|²/q` is distributed as `c·x²` with `x` Sato–Tate and
+`c = 1, 2, 4`: its moments are `c, 2c², 5c³`.
+
+**Why (sketch).**
+
+1. Let `C : w² = y` be the double cover of `E`, that is, the genus-3 curve `w⁴ = f(x)`. By `eps_root_add` the
+   translation by `T_e = (e, 0)` lifts to `C`: `(P, w) ↦ (P + T_e, √(−f′(e))·w/(x(P) − e))`. The square of each lift is
+   `w ↦ −w`. So `C → E/E[2]` is a Galois cover with the quaternion group `Q8`, ramified over one point.
+2. `Q8` has a single irreducible representation `ρ` in which `−1` acts as `−1`; it has dimension 2. Hence the
+   4-dimensional space is `ρ ⊗ M_ψ` with `dim M_ψ = 2`, and Frobenius acts as `A ⊗ B`. Here `A` normalizes `Q8` and
+   acts on it as Frobenius acts on `E[2]`, and `B` has two eigenvalues of absolute value `√q`. So
+   `|S(ψ)| = |tr A| · |tr B| ≤ |tr A| · 2√q`.
+3. If Frobenius permutes the three roots cyclically (`R = 0`), `A` has order 3 or 6 in the binary tetrahedral group and
+   `|tr A| = 1`. If it swaps two roots (`R = 1`), `|tr A|` is `√2` or `0`. If it fixes all three (`R = 3`), `A ∈ Q8` and
+   `|tr A|` is `2` or `0`. The zero cases are the extinction rule.
+
+**Numerical check.** [`scripts/spectrum_check.py`](scripts/spectrum_check.py) computes the whole spectrum (all
+characters, cyclic or not) for 396 curves with `p < 12 000`, and for 9 more with `p ≈ 2·10⁵` when run with `big`.
+The bounds, the vanishing lines and the moments all match the table.
+
+We did not search the literature for these bounds. Sums of this type belong to Katz's theory of elliptic convolution,
+and the `Q8` structure of `w⁴ = f(x)` looks classical, so treat them as "probably known to specialists".
+
+### Reading it as physics
+
+*Simulations only, pure Python. Nothing here is a statement about a real material.*
+
+The power spectrum of a ±1 pattern is what a wave sees: it is the structure factor in diffraction, and for a weak
+potential it sets the minigap widths of a superlattice and the inverse localization length.
+
+- **Superlattice minigaps.** [`scripts/superlattice_gaps.py`](scripts/superlattice_gaps.py) takes a tight-binding chain
+  with on-site potential `W·s_n` of period `N` and measures every minigap from the transfer matrix. First-order theory
+  gives `width_k = 2W·|ŝ(k)|/N`, and it holds to better than 1 % at `W = 10⁻⁴`. With `g_k = width_k·√N/(2W)`, for the
+  roughly 800 gaps in the middle of the band (`N ≈ 1000`):
+
+  | sequence | max `g²` | moments of `g²` |
+  |---|---|---|
+  | Legendre `χ(n)` | 1.01 | 1, 1, 1 |
+  | elliptic `χ(y(nG))`, `#E` odd | 3.93 (cap `4q/N` = 3.98) | 1.02, 2.03, 4.95 |
+  | random signs (two samples) | 6.98 and 6.49 | 1.0, 1.9, 5.7 |
+
+  The gap widths of the elliptic superlattice follow the Sato–Tate law and have a hard cap. Random signs have no cap:
+  their largest `g²` grows like `ln N`. The Legendre sequence is flatter still, but there is one per prime length,
+  while curves give many sequences for each `q` and lengths across the Hasse interval.
+- **Two-dimensional arrays.** When `E(F_q) ≅ ℤ/n₁ × ℤ/n₂`, the signs form an `n₁ × n₂` array on a torus, and the
+  theorem gives its autocorrelation for every shift. [`scripts/arrays_2d.py`](scripts/arrays_2d.py) builds square
+  arrays `n × n` for `n = 9, 15, 21, 27` from `y² = x³ + b` over `p = n² ± n + 1`, and checks the trace formula for
+  every shift by direct summation. All sidelobes are at most `2√q` (for `27 × 27`: peak 728, largest sidelobe 55) and
+  `|S|² ≤ 4q`. The peak-to-sidelobe ratio is therefore about `√q/2`, which is far from perfect arrays.
+- **Cross-correlation.** Between a sequence and its decimations `n ↦ ε(u·nG)`, `u = 2, 3, 5, 7`, and between two
+  curves of the same order, the largest cross-correlation was 2.1 to 5.0 times `√q`. Two random sequences of that
+  length give about 3.1 (median). We found no bound better than the random level here.
+
 ## Status of the formalization
 
 | Declaration | Statement | Status |
@@ -131,12 +217,19 @@ varieties, which is why it counts points instead.
 | `sum_delta`, `sum_delta_delta` | `Σ_P δ_e(P) = 0`, `Σ_P δ_e(P)δ_{e′}(P) = 0` for `e ≠ e′` | proved |
 | `halfCount_eq_bfun` | `#{U : 2U = Q} = 1 + Σ_e δ_e(Q)` for every point `Q` | proved |
 | **`autocorrelation`** | **main theorem, general case with 2-torsion** | **proved** |
+| `eps_root_add` | `ε(P + (e,0)) = χ(−f′(e))·ε(P)` | proved |
+| `spec_eq_zero` | extinction rule: `S(ψ) = 0` unless `ψ((e,0)) = χ(−f′(e))` | proved |
+| `spec_sq` | `S(ψ)² = χ(−1)·Σ_T ψ(T)·A(T)` | proved |
+| `power_spectrum_odd` | odd order: `S(ψ)²` is the Fourier transform of the traces `a(E_{∞,t})` | proved |
+| bounds `\|S(ψ)\|² ≤ 4q, 8q, 16q` | need the Riemann hypothesis for curves | **not formalized**, numerical only |
 
 The group law, the points and the curve equation all come from Mathlib (`WeierstrassCurve.Affine.Point`). The file
 defines nothing beyond the signs `ε`, `ξ` and the two trace sums.
+The last four proved rows are in `EllipticSpectrum.lean`, the rest in `EllipticLegendre.lean`.
 
 `#print axioms` for `autocorrelation_odd` and for `autocorrelation` gives `[propext, Classical.choice, Quot.sound]`,
-the standard axioms of Lean. There is no `sorry` anywhere in the file.
+the standard axioms of Lean. The same holds for the four theorems of `EllipticSpectrum.lean`. There is no `sorry` in
+either file.
 
 ## Building
 
@@ -146,6 +239,20 @@ lake build
 ```
 
 Checked with Lean `v4.36.0` and Mathlib `v4.36.0`.
+
+`lake build` builds `EllipticLegendre` and `EllipticSpectrum`. The numerical scripts need only Python 3:
+
+```bash
+python3 scripts/spectrum_check.py
+```
+
+```bash
+python3 scripts/superlattice_gaps.py
+```
+
+```bash
+python3 scripts/arrays_2d.py
+```
 
 ## Proof sketch
 
@@ -208,6 +315,24 @@ A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
 `v² = −(x − t)` вдоль `U ↦ 2U + T`. Это неразветвлённое накрытие с группой `E[2] ≅ (ℤ/2)²`, и к нему применима теорема
 Кани–Розена. Скрипт [`scripts/prym_lpoly_check.py`](scripts/prym_lpoly_check.py) сравнивает L-многочлены: на 12
 кривых (`p = 5, 7, 11, 13`, все типы корней) они совпали.
+
+**Спектр (тождества доказаны в [`EllipticSpectrum.lean`](EllipticSpectrum.lean), оценки не формализованы).** Для
+характера `ψ` группы точек положим `S(ψ) = Σ_P ε(P)·ψ(P)`. Доказано: `S(ψ)² = χ(−1)·Σ_T ψ(T)·A(T)`; при нечётном
+порядке группы спектр мощности есть преобразование Фурье следов `a(E_{∞,t})`; сдвиг на точку 2-кручения `(e,0)` умножает
+все знаки на `χ(−f′(e))`, откуда правило погасания `S(ψ) = 0` при `ψ((e,0)) ≠ χ(−f′(e))`.
+
+Оценки: `|S(ψ)|² ≤ 4q`, `8q`, `16q` при числе корней `f`, равном 0, 1, 3, тогда как оценка Вейля даёт `16q` во всех
+случаях. Причина (набросок): накрытие `w⁴ = f(x)` над `E/E[2]` имеет группу Галуа `Q8`, поэтому четырёхмерное
+пространство распадается как `ρ ⊗ M` с двумерным `M`. Проверено численно на 396 кривых (`p < 12 000`) и ещё на 9 при
+`p ≈ 2·10⁵`. Для доказательства в Lean нужна гипотеза Римана для кривых, которой в Mathlib нет.
+
+**Физическое прочтение (только симуляции).** Спектр мощности узора из ±1 — это структурный фактор. В цепочке сильной
+связи с периодом `N` ширины минищелей равны `2W·|ŝ(k)|/N`; для эллиптической последовательности они распределены по
+Сато–Тейту и ограничены сверху, у случайной границы нет, у Лежандра все щели одинаковы
+([`scripts/superlattice_gaps.py`](scripts/superlattice_gaps.py)). При `E(F_q) ≅ ℤ/n₁ × ℤ/n₂` получаются двумерные
+массивы с точно известной автокорреляцией, все боковые лепестки не больше `2√q`
+([`scripts/arrays_2d.py`](scripts/arrays_2d.py)). Взаимная корреляция разных последовательностей оказалась на уровне
+случайной.
 
 Новизна заявлена только в пределах проверенных источников. Само разложение следует из классической теории; новым может
 быть лишь явное отождествление сомножителей и элементарное доказательство, проверенное в Lean.
