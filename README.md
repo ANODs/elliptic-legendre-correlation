@@ -342,8 +342,10 @@ would need a new idea.
 
 ## Level n: one law for all levels
 
-*Nothing in this section is formalized. Step 1 below is a divisor argument; the constant in it, the explicit model
-and everything about ranks are checked numerically only.*
+*Nothing in this section is formalized. The pointwise identity (step 1) and the constants of the explicit model are
+proved below with Weierstrass sigma functions over `ℂ`, and carried to finite fields by a specialization argument
+that is only sketched. Everything is also checked numerically. A self-contained write-up is in
+[`NOTE.md`](NOTE.md).*
 
 Levels 2 and 3 are two cases of one statement. Let `q ≡ 1 (mod n)`, let `χ` be a character of `F_q^×` of order `n`,
 and let `ψ_n` be the `n`-division polynomial, a function on `E` with divisor `[n]^*(O) − n²·(O)`. Put
@@ -366,14 +368,21 @@ For `n = 2` this is `autocorrelation_odd` (`ψ₁ = 1`), for `n = 3` it is the l
 
 **Why (sketch).**
 
-1. *Pointwise identity.* Under `U ↦ nU + (n−1)T` the divisor of `G_T` pulls back to the divisor of
-   `ψ_n(U)/ψ_n(U+T)` up to `n` times a principal divisor. So
-   `ψ_n(U)/ψ_n(U+T) = c_T · G_T(nU + (n−1)T) · g(U)ⁿ` with `g` defined over `F_q`. Numerically `c_T = −ψ_{n−1}(T)`
-   up to `n`-th powers; we have no proof of this value.
+1. *Pointwise identity.* `ψ_n(U)/ψ_n(U+T) = −ψ_{n−1}(T) · G_T(nU + (n−1)T) · h_T(U)ⁿ` for an explicit rational
+   function `h_T`. Proof over `ℂ`: write `u, t` for the complex arguments of `U, T`, and use
+   `ψ_n = (−1)^{n+1}·σ(nu)/σ(u)^{n²}` and
+   `G_T(v) = (−1)^{n+1}·σ(v − (n−1)t)·σ(v + t)^{n−1} / (σ(v)ⁿ·σ((n−1)t)·σ(t)^{n−1})`. Substituting
+   `v = nu + (n−1)t` turns the two zeros of `G_T` into `σ(nu)` and `σ(n(u+t))^{n−1}`, and everything else collects
+   into an `n`-th power:
+   `h_T(u) = σ(t)^{n−1}·σ(u+t)ⁿ·σ(nu + (n−1)t) / (σ(u)ⁿ·σ(n(u+t)))`. This `h_T` is elliptic in `u`, with leading
+   coefficient `−ψ_{n−1}(T)/ψ_n(T)` at `O`, so it is defined over the field of `E` and `T`. Over a finite field:
+   lift `E` and `T` to characteristic 0 and reduce (sketch; `(n−1)T ≠ O` keeps the reduction nonzero).
 2. *Multiplication by `n` is a bijection* on `E(F_q)` when there is no `n`-torsion.
 3. *Rank 2.* The cover `wⁿ = G_T` of `E` is totally ramified at `(n−1)T` and `−T` and nowhere else, so it has genus
    `n`, and the part of its `H¹` on which `μ_n` acts through `χ` has rank 2. Hence the sum is `−(α + β)` with
    `|α| = |β| = √q`: **`|A_n(T)| ≤ 2√q` at every level**, by the Weil bound.
+   This is a known estimate for sums of `χ(f(P))` over a curve (Beelen–Doumen, see
+   [Related literature](#related-literature)) applied to `G_T`.
 4. *Reality.* `ψ_n(−P) = ±ψ_n(P)` gives `A_n(−T) = A_n(T)`, and `A_n(−T) = conj(A_n(T))` always. So `A_n(T)` is
    real, and it is an algebraic integer of the real cyclotomic field: `A_n(T) ∈ ℤ[ζ_n + ζ_n⁻¹]`.
 
@@ -391,7 +400,9 @@ crystallographic restriction (`ζ_n + ζ_n⁻¹` is a rational integer); no phys
 G_T(V) · G_T(σV) = κ · (u − u₁)ⁿ,        τ(u) = G_T(V) + G_T(σV) is a polynomial in u,
 ```
 
-`κ·c²` is an `n`-th power `λⁿ`, and `(V, w) ↦ (σV, λ(u − u₁)/w)` is an involution of `wⁿ = c·G_T(V)`. With the
+with `κ = ψ_{n−1}(T)^{n−2}/ψ_{n−2}(T)ⁿ` (again by sigma functions), so `κ·c² = λⁿ` for
+`λ = ψ_{n−1}(T)/ψ_{n−2}(T)`, and `(V, w) ↦ (σV, λ(u − u₁)/w)` is an involution of `wⁿ = c·G_T(V)`. The polynomial
+`τ` is monic of degree `n`. With the
 Dickson polynomial `D_n(w + m/w, m) = wⁿ + (m/w)ⁿ` the quotient is the plane curve
 
 ```
@@ -416,10 +427,13 @@ points (the curve is singular for `n ≥ 5`); we did not work it out.
 - rank 2: over `F_{p²}` the sums satisfy `(S₁² + S₂)/2 = p·conj(χ(c_T))²` on 6 shifts per level (`p < 80`);
 - with `n`-torsion the pointwise identity holds on 100 shifts per level, and the largest `|A_n|/√p` found is 7.48,
   inside `2·#E[n](F_p)` in every case;
-- the Dickson model for `n = 3, 5, 7` (30 shifts each): both identities hold exactly, and the number of affine
-  points differs from `p + Σ_j A_n^{(j)}` by a number in `[−2, 1]`, `[−8, 5]`, `[−9, 4]`.
+- the norm identity with `κ = ψ_{n−1}(T)^{n−2}/ψ_{n−2}(T)ⁿ` holds exactly on 30 shifts per level, `n = 3…8`; for
+  `n = 3, 5, 7` the number of affine points of the Dickson model differs from `p + Σ_j A_n^{(j)}` by a number in
+  `[−2, 1]`, `[−8, 5]`, `[−9, 4]`;
+- on secp256k1 (`y² = x³ + 7`, a 256-bit prime) the pointwise identity holds on 200 random pairs `(U, T)` for each
+  of `n = 2, 3, 6` (a separate run, not part of the script).
 
-Not done: a proof that `c_T = −ψ_{n−1}(T)`; a closed form for `κ`; the exact point count of the model (it needs the
+Not done: the details of the specialization to finite fields; the exact point count of the model (it needs the
 smooth model); the model for even `n`; shifts with `(n−1)T = O`; the spectrum at level `n`; a Lean proof.
 
 ## Related literature
@@ -456,9 +470,39 @@ abstracts. "Not found" below means not found in this search. It does not mean ne
   Legendre sequence: `Σ_x χ(x(x+1)(x+r)(x+r+1))` is, up to a constant, the Frobenius trace of a Legendre curve. Their
   sums run over `F_p`, not over the points of a curve.
 
-**Verdict.** The exact autocorrelation formulas (levels 2 and 3) and the spectral bounds were not found. The
-ingredients and the surrounding theory are known, so a specialist may regard them as exercises. The honest status is
-"not found in a limited search", and the way to settle it is to ask a specialist.
+- **Level n.** *A second search (December 2026): six web queries; Beelen–Doumen read in part (pages 1–11),
+  Kohel–Smith and Bhakta–Shparlinski from the first sections and summaries, the rest from abstracts.*
+  - *The bound is known.* [Beelen–Doumen, "Pseudorandom sequences from elliptic curves"](https://ris.utwente.nl/ws/files/298742593/ecprs.pdf),
+    Proposition 3: on a curve of genus `g`, `|Σ_P χ_m(f(P))| ≤ (2g − 2 + Σ_P (1 − (r_P − 1)/(m − 1)))·√q` with
+    `r_P = gcd(m, v_P(f))`. For `G_T` on `E` this is exactly `2√q`: two points with `r = 1`, and `O` with `r = n`.
+    For `ψ_n(U)/ψ_n(U+T)` taken directly it would be `2n²·√q`. Their Theorem 4 already handles a function composed
+    with a multiplication map. So the bound at level `n` is this proposition plus the pointwise identity.
+  - *Ratios of division polynomials.* [Bhakta–Shparlinski 2025](https://arxiv.org/abs/2507.09271) bound
+    `Σ_n χ(ψ_n(P))·χ(ψ_{n+h}(P))`: a shift in the index for a fixed point, not a shift of the point. Their proofs use
+    products of `ψ_k(Q)/ψ_k(Q + mP)` as functions of `Q`, with a Weil-type estimate. In what we read there is no
+    exact evaluation and no reduction to a function with two zeros.
+    [Stange's formula for the Tate pairing](https://eprint.iacr.org/2006/392) is a ratio of the same shape for a
+    torsion point; we did not read it in full.
+  - *Real multiplication and Dickson polynomials are a known mechanism.*
+    [Kohel–Smith 2006](https://arxiv.org/abs/math/0603505), Proposition 1 (crediting
+    [Ellenberg 2001](https://people.math.wisc.edu/~ellenberg/EndJacAjour.pdf)): if a curve `C` has an automorphism
+    `ζ` of prime order `p` and an involution `σ` with `σζ = ζ⁻¹σ`, then `End(Jac(C/σ))` contains
+    `ℤ[ζ_p + ζ_p⁻¹]`. For the family of Tautz–Top–Verberkmoes, `y² = x(x^{2n} + t·xⁿ + 1)`, the quotient is
+    `v² = D_n(u, 1) + t`. Our `wⁿ = c·G_T` with its involution is a dihedral cover of the same kind over `E` instead
+    of the line. So `A_n(T) ∈ ℤ[ζ_n + ζ_n⁻¹]` and the Dickson form are instances of this mechanism. Mestre's
+    families of curves with real multiplication come from covers of elliptic curves; we did not read that paper, and
+    it may be closer still.
+  - *For comparison.* [Jin–Ma–Xing–Zhu 2024](https://arxiv.org/abs/2407.18570) build binary sequences from elliptic
+    function fields in characteristic 2 with correlation at most `(2d + 1)·⌊2√q⌋ + |t|`, `d ≥ 2`: a bound, not an
+    exact value.
+
+**Verdict.** The exact autocorrelation formulas (levels 2 and 3) and the spectral bounds were not found. At level
+`n` the bound `2√q`, the real cyclotomic ring and the Dickson form all follow from known results once the pointwise
+identity `ψ_n(U)/ψ_n(U+T) = −ψ_{n−1}(T)·G_T(nU + (n−1)T)·(n-th power)` is available; that identity, and the exact
+formula it gives, were not found. Its proof by sigma functions is a few lines, so it may well be known to people
+who work with elliptic nets. The ingredients and the surrounding theory are known, so a specialist may regard
+all of this as exercises. The honest status is "not found in a limited search", and the way to settle it is to ask a
+specialist.
 
 ## Status of the formalization
 
@@ -650,16 +694,21 @@ A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
 превосходят `2√q` — так выглядят следы абелевой поверхности с вещественным умножением. Для нечётных `n` есть явная
 модель фактор-кривой через многочлены Диксона, `D_n(v, λ(u − u₁)) = c·τ(u)`; при `n = 3` это `E′_T`. Проверено на
 уровнях 2–8 ([`scripts/leveln_check.py`](scripts/leveln_check.py)): поточечное тождество, формула суммы,
-вещественность и оценка на 100 сдвигах на уровень, ранг 2 над `F_{p²}`. Константа `−ψ_{n−1}(T)` найдена численно,
-доказательства нет; точное число точек модели не выведено.
+вещественность и оценка на 100 сдвигах на уровень, ранг 2 над `F_{p²}`. Поточечное тождество
+`ψ_n(U)/ψ_n(U+T) = −ψ_{n−1}(T)·G_T(nU + (n−1)T)·h_T(U)ⁿ` доказано над `ℂ` через сигма-функции Вейерштрасса; переход
+к конечным полям намечен, но не выписан. Константы модели Диксона тоже явные: `λ = ψ_{n−1}(T)/ψ_{n−2}(T)`. Точное
+число точек модели не выведено. Короткое изложение — в [`NOTE.md`](NOTE.md).
 
 **Литература (ограниченный поиск, декабрь 2026).** Точных формул автокорреляции (уровни 2 и 3) и спектральных оценок
 найти не удалось. Работы о псевдослучайных последовательностях на эллиптических кривых (Чен, Чен–Сяо, Мерай) дают
 оценки, а не точные значения. Наша последовательность совпадает с чётными членами последовательности квадратичных
 вычетов многочленов деления: `ε(nG) = χ(2)·χ(ψ_{2n}(G))`; для неё у Шпарлинского–Стэндж есть только оценка
 `O(R^{5/6} q^{1/12} (log q)^{1/3})`. Общая теория таких сумм построена Кацем (эллиптическая свёртка) и
-Фореем–Фресаном–Ковальским, но случай `χ(y)` с группой `Q8` там не разобран. Подробности и ссылки — в разделе
-[Related literature](#related-literature). «Не найдено» не означает «ново».
+Фореем–Фресаном–Ковальским, но случай `χ(y)` с группой `Q8` там не разобран. Для уровня `n` оценка
+`2√q`, кольцо `ℤ[ζ_n + ζ_n⁻¹]` и модель через многочлены Диксона следуют из известных результатов (Билен–Думен;
+Элленберг, Коэл–Смит), как только есть поточечное тождество
+`ψ_n(U)/ψ_n(U+T) = −ψ_{n−1}(T)·G_T(nU + (n−1)T)·(n-я степень)`; само это тождество и точную формулу найти не удалось.
+Подробности и ссылки — в разделе [Related literature](#related-literature). «Не найдено» не означает «ново».
 
 Новизна заявлена только в пределах проверенных источников. Само разложение следует из классической теории; новым может
 быть лишь явное отождествление сомножителей и элементарное доказательство, проверенное в Lean.

@@ -18,6 +18,8 @@ chi(G_T) at O is 1 when (n-1)T != O (the pole has order n) and 0 when (n-1)T = O
 
 Part 1, curves WITHOUT rational n-torsion, T with (n-1)T != O:
   (1) pointwise:  s(U) conj(s(U+T)) = chi(-psi_{n-1}(T)) * chi(G_T(nU + (n-1)T));
+      this is the identity psi_n(U) / psi_n(U+T) = -psi_{n-1}(T) G_T(nU + (n-1)T) h(U)^n,
+      proved in the README with Weierstrass sigma functions;
   (2) A_n(T) = chi(-psi_{n-1}(T)) * sum_{V in E(F_p)} chi(G_T(V));
   (3) A_n(T) is real and every Galois conjugate has absolute value <= 2 sqrt(p);
   (4) A_n(T) lies in Z[zeta_n + 1/zeta_n]: a rational integer for n = 2, 3, 4, 6, usually not for
@@ -35,13 +37,15 @@ max |A_n(T)| / sqrt(p) against 2 * #E[n](F_p).
 Part 4, an explicit model for odd n (it is the cubic E'_T of level 3 when n = 3). Let
 c = -psi_{n-1}(T), B = -(n-2)T, and sigma(V) = (n-2)T - V, so that V, sigma(V), B lie on a line;
 let u be its slope and u1 the slope of the line through B and -T. Then
-    G_T(V) G_T(sigma V) = kappa (u - u1)^n        with a constant kappa, kappa c^2 an n-th power,
-    tau(u) = G_T(V) + G_T(sigma V)                is a polynomial in u,
-and with lambda^n = kappa c^2 and the Dickson polynomial D_n(w + m/w, m) = w^n + (m/w)^n the curve
+    G_T(V) G_T(sigma V) = kappa (u - u1)^n,   kappa = psi_{n-1}(T)^(n-2) / psi_{n-2}(T)^n,
+    tau(u) = G_T(V) + G_T(sigma V)            is a polynomial in u,
+so kappa c^2 = lambda^n with lambda = psi_{n-1}(T) / psi_{n-2}(T), and with the Dickson polynomial
+D_n(w + m/w, m) = w^n + (m/w)^n the curve
     D_n(v, lambda (u - u1)) = c tau(u)
 has p + sum_{j=1}^{(n-1)/2} A_n^{(j)}(T) + O(1) affine points, where A_n^{(j)} is the autocorrelation
-for chi^j. The script checks the two identities exactly and that the difference stays within
-(n-1)(n-3)/2 + n (points at infinity and singular points; a heuristic bound, not a proof).
+for chi^j. The script checks the norm identity with this kappa exactly (for n = 3..8) and, for odd
+n, that the difference stays within (n-1)(n-3)/2 + n (points at infinity and singular points; a
+heuristic bound, not a proof).
 """
 import cmath
 import math
@@ -388,7 +392,7 @@ def dickson_count(p, n, lam, u1, c, tn):
 
 
 def part4(rng, levels):
-    print("Part 4: the Dickson model for odd n")
+    print("Part 4: the norm identity and the Dickson model")
     ok = True
     for n in levels:
         zeta = cmath.exp(2j * math.pi / n)
@@ -405,22 +409,24 @@ def part4(rng, levels):
                 if md is None:
                     continue
                 u1, tn = md
-                c = -psi(E, n - 1, T) % p
-                kappa = tn[(u1 + 1) % p][1]
-                lam = next((l for l in range(1, p) if pow(l, n, p) == kappa * c * c % p), None)
+                a, b = psi(E, n - 1, T), psi(E, n - 2, T)
+                c, lam = -a % p, a * pow(b, -1, p) % p
+                kappa = pow(a, n - 2, p) * pow(b, -n, p) % p
                 total += 1
-                if lam is None or any(tn[u][1] != kappa * pow(u - u1, n, p) % p for u in range(p)):
+                if any(tn[u][1] != kappa * pow(u - u1, n, p) % p for u in range(p)):
                     continue
                 ident += 1
-                cnt, _ = correlate(E, n, e, pts, s, T, G, n - 1)
-                tr = sum(m * zeta ** (j * k) for j in range(1, (n + 1) // 2) for k, m in enumerate(cnt))
-                diffs.append(dickson_count(p, n, lam, u1, c, tn) - p - round(tr.real))
+                if n % 2:
+                    cnt, _ = correlate(E, n, e, pts, s, T, G, n - 1)
+                    tr = sum(m * zeta ** (j * k) for j in range(1, (n + 1) // 2) for k, m in enumerate(cnt))
+                    diffs.append(dickson_count(p, n, lam, u1, c, tn) - p - round(tr.real))
         slack = (n - 1) * (n - 3) // 2 + n
         fine = ident == total and all(abs(d) <= slack for d in diffs)
         ok &= fine
-        print(f"  n = {n}: norm identity and n-th power {ident}/{total}; "
-              f"#affine - p - sum_j A^(j) in [{min(diffs)}, {max(diffs)}] (allowed +-{slack})  "
-              f"{'OK' if fine else 'FAIL'}")
+        model = (f"; #affine - p - sum_j A^(j) in [{min(diffs)}, {max(diffs)}] (allowed +-{slack})"
+                 if diffs else "")
+        print(f"  n = {n}: norm identity with kappa = psi_(n-1)^(n-2) / psi_(n-2)^n {ident}/{total}"
+              f"{model}  {'OK' if fine else 'FAIL'}")
     return ok
 
 
@@ -430,7 +436,7 @@ def main():
     ok1 = part1(rng, levels)
     ok2 = part2(rng, levels)
     ok3 = part3(rng, levels)
-    ok4 = part4(rng, [3, 5, 7])
+    ok4 = part4(rng, [3, 4, 5, 6, 7, 8])
     ok = ok1 and ok2 and ok3 and ok4
     print("ALL OK" if ok else "SOMETHING FAILED")
     return 0 if ok else 1
