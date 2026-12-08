@@ -340,6 +340,88 @@ separately on 12 curves (144 shifts, `p < 420`, `a₂ ≠ 0` included): all agre
 Not done: the case with 3-torsion (the analogue of `autocorrelation`), shifts with `y_T = 0`, and a Lean proof. The pointwise identity involves the tripling formulas, so formalizing it by the method used for level 2
 would need a new idea.
 
+## Level n: one law for all levels
+
+*Nothing in this section is formalized. Step 1 below is a divisor argument; the constant in it, the explicit model
+and everything about ranks are checked numerically only.*
+
+Levels 2 and 3 are two cases of one statement. Let `q ≡ 1 (mod n)`, let `χ` be a character of `F_q^×` of order `n`,
+and let `ψ_n` be the `n`-division polynomial, a function on `E` with divisor `[n]^*(O) − n²·(O)`. Put
+
+```
+s(P) = χ(ψ_n(P))   (0 at O and on E[n]),          A_n(T) = Σ_U s(U) · conj(s(U + T)).
+```
+
+For `T ≠ O` let `G_T` be the function on `E` with divisor `((n−1)T) + (n−1)·(−T) − n·(O)` and leading coefficient 1
+at `O`. It is `x − t` for `n = 2` and the tangent line at `−T` for `n = 3`; in general it is the function with a
+pole of order `n` at `O` that vanishes to order `n − 1` at `−T`.
+
+**Claim.** If `E(F_q)` has no point of order dividing `n` other than `O`, and `(n−1)T ≠ O`, then
+
+```
+A_n(T) = χ(−ψ_{n−1}(T)) · Σ_{V ∈ E(F_q)} χ(G_T(V)),        χ(G_T(O)) := 1.
+```
+
+For `n = 2` this is `autocorrelation_odd` (`ψ₁ = 1`), for `n = 3` it is the level-3 claim (`ψ₂ = 2y`).
+
+**Why (sketch).**
+
+1. *Pointwise identity.* Under `U ↦ nU + (n−1)T` the divisor of `G_T` pulls back to the divisor of
+   `ψ_n(U)/ψ_n(U+T)` up to `n` times a principal divisor. So
+   `ψ_n(U)/ψ_n(U+T) = c_T · G_T(nU + (n−1)T) · g(U)ⁿ` with `g` defined over `F_q`. Numerically `c_T = −ψ_{n−1}(T)`
+   up to `n`-th powers; we have no proof of this value.
+2. *Multiplication by `n` is a bijection* on `E(F_q)` when there is no `n`-torsion.
+3. *Rank 2.* The cover `wⁿ = G_T` of `E` is totally ramified at `(n−1)T` and `−T` and nowhere else, so it has genus
+   `n`, and the part of its `H¹` on which `μ_n` acts through `χ` has rank 2. Hence the sum is `−(α + β)` with
+   `|α| = |β| = √q`: **`|A_n(T)| ≤ 2√q` at every level**, by the Weil bound.
+4. *Reality.* `ψ_n(−P) = ±ψ_n(P)` gives `A_n(−T) = A_n(T)`, and `A_n(−T) = conj(A_n(T))` always. So `A_n(T)` is
+   real, and it is an algebraic integer of the real cyclotomic field: `A_n(T) ∈ ℤ[ζ_n + ζ_n⁻¹]`.
+
+**What is special about 2, 3, 4, 6.** `ℤ[ζ_n + ζ_n⁻¹] = ℤ` exactly for `n = 1, 2, 3, 4, 6`. At these levels
+`A_n(T)` is a rational integer with `|A_n(T)| ≤ 2√q`, as at levels 2 and 3. At level 5 it lies in `ℤ[(1+√5)/2]` and
+is usually irrational; both of its conjugates (the autocorrelations for `χ` and `χ²`) obey the bound `2√q`. This is
+what the traces of an abelian surface with real multiplication by `√5` look like, in place of an elliptic curve.
+Level 7 gives the cubic field `ℚ(ζ₇ + ζ₇⁻¹)`, level 8 gives `ℚ(√2)`. The condition is the same as in the
+crystallographic restriction (`ζ_n + ζ_n⁻¹` is a rational integer); no physical link is claimed.
+
+**An explicit model for odd `n`.** Put `c = −ψ_{n−1}(T)`, `B = −(n−2)T`, `σ(V) = (n−2)T − V`. The points `V`,
+`σ(V)`, `B` lie on a line; let `u` be its slope and `u₁` the slope of the line through `B` and `−T`. Then
+
+```
+G_T(V) · G_T(σV) = κ · (u − u₁)ⁿ,        τ(u) = G_T(V) + G_T(σV) is a polynomial in u,
+```
+
+`κ·c²` is an `n`-th power `λⁿ`, and `(V, w) ↦ (σV, λ(u − u₁)/w)` is an involution of `wⁿ = c·G_T(V)`. With the
+Dickson polynomial `D_n(w + m/w, m) = wⁿ + (m/w)ⁿ` the quotient is the plane curve
+
+```
+D_n(v, λ·(u − u₁)) = c · τ(u).
+```
+
+For `n = 3` this is `E′_T`. Counting fibre by fibre, its number of affine points is
+`q + Σ_{j=1}^{(n−1)/2} A_n^{(j)}(T) + O(1)`, where `A_n^{(j)}` is the autocorrelation for `χ^j`; for `n = 5` the sum
+is the trace of `A₅(T)` from `ℚ(√5)` to `ℚ`. The bounded term comes from the points at infinity and the singular
+points (the curve is singular for `n ≥ 5`); we did not work it out.
+
+**With `n`-torsion.** The pointwise identity still holds. For `T ∉ E[n]` the sum splits over the characters of
+`E(F_q)/nE(F_q)`, which suggests `|A_n(T)| ≤ 2·#E[n](F_q)·√q`; for `n = 2` this is the bound `2(1 + R)√q` above.
+
+**Numerical check.** [`scripts/leveln_check.py`](scripts/leveln_check.py), levels 2 to 8, `p < 400`:
+
+- the pointwise identity with `c_T = −ψ_{n−1}(T)`, the sum formula, reality and the bound `2√p` for all Galois
+  conjugates hold on 100 shifts per level (10 curves each); a control with `(n−2)T` in place of `(n−1)T` holds on
+  none;
+- `A_n(T)` is a rational integer on all 100 shifts for `n = 2, 3, 4, 6`, and on 7, 1 and 9 of 100 for
+  `n = 5, 7, 8`;
+- rank 2: over `F_{p²}` the sums satisfy `(S₁² + S₂)/2 = p·conj(χ(c_T))²` on 6 shifts per level (`p < 80`);
+- with `n`-torsion the pointwise identity holds on 100 shifts per level, and the largest `|A_n|/√p` found is 7.48,
+  inside `2·#E[n](F_p)` in every case;
+- the Dickson model for `n = 3, 5, 7` (30 shifts each): both identities hold exactly, and the number of affine
+  points differs from `p + Σ_j A_n^{(j)}` by a number in `[−2, 1]`, `[−8, 5]`, `[−9, 4]`.
+
+Not done: a proof that `c_T = −ψ_{n−1}(T)`; a closed form for `κ`; the exact point count of the model (it needs the
+smooth model); the model for even `n`; shifts with `(n−1)T = O`; the spectrum at level `n`; a Lean proof.
+
 ## Related literature
 
 *A limited search (December 2026): about a dozen web queries, three papers read in full, one in part, the rest from
@@ -447,6 +529,10 @@ python3 scripts/arrays_2d.py
 python3 scripts/level3_check.py
 ```
 
+```bash
+python3 scripts/leveln_check.py
+```
+
 ## Proof sketch
 
 1. **Chord lemma.** Put `R = U + T` and `S = U`. Then `x(R+S) − x(R−S) = x(2U+T) − t = −4·y_R·y_S/(x_R − x_S)²`. Taking
@@ -552,6 +638,20 @@ A(T) = −χ(−1) · a(E_{∞,t}),     E_{∞,t} : w² = (x − t)·f(x).
 сдвигах ([`scripts/level3_check.py`](scripts/level3_check.py)). Спектр устроен так же, как на уровне 2, с группой
 Гейзенберга порядка 27 вместо `Q8`: правила погасания выполняются точно на 240 кривых, границы `9q`, `27q`, `81q`
 остаются гипотезой.
+
+**Уровень n (не формализовано, проверено численно).** Уровни 2 и 3 — частные случаи одного закона. Пусть
+`q ≡ 1 (mod n)`, `χ` — характер порядка `n`, `s(P) = χ(ψ_n(P))`, где `ψ_n` — многочлен `n`-деления. Пусть `G_T` —
+функция на `E` с дивизором `((n−1)T) + (n−1)·(−T) − n·(O)`: при `n = 2` это `x − t`, при `n = 3` — касательная в
+точке `−T`. Если в `E(F_q)` нет `n`-кручения и `(n−1)T ≠ O`, то
+`A_n(T) = χ(−ψ_{n−1}(T)) · Σ_V χ(G_T(V))`. Накрытие `wⁿ = G_T` разветвлено ровно в двух точках, поэтому сумма равна
+`−(α + β)` с `|α| = |β| = √q`, и `|A_n(T)| ≤ 2√q` на любом уровне. Автокорреляция вещественна и лежит в
+`ℤ[ζ_n + ζ_n⁻¹]`. Это кольцо равно `ℤ` только при `n = 2, 3, 4, 6`: на этих уровнях `A_n(T)` — целое число, как след
+эллиптической кривой. На уровне 5 значения лежат в `ℤ[(1+√5)/2]` и обычно иррациональны, оба сопряжённых не
+превосходят `2√q` — так выглядят следы абелевой поверхности с вещественным умножением. Для нечётных `n` есть явная
+модель фактор-кривой через многочлены Диксона, `D_n(v, λ(u − u₁)) = c·τ(u)`; при `n = 3` это `E′_T`. Проверено на
+уровнях 2–8 ([`scripts/leveln_check.py`](scripts/leveln_check.py)): поточечное тождество, формула суммы,
+вещественность и оценка на 100 сдвигах на уровень, ранг 2 над `F_{p²}`. Константа `−ψ_{n−1}(T)` найдена численно,
+доказательства нет; точное число точек модели не выведено.
 
 **Литература (ограниченный поиск, декабрь 2026).** Точных формул автокорреляции (уровни 2 и 3) и спектральных оценок
 найти не удалось. Работы о псевдослучайных последовательностях на эллиптических кривых (Чен, Чен–Сяо, Мерай) дают
