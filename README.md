@@ -202,6 +202,178 @@ potential it sets the minigap widths of a superlattice and the inverse localizat
   curves of the same order, the largest cross-correlation was 2.1 to 5.0 times `√q`. Two random sequences of that
   length give about 3.1 (median). We found no bound better than the random level here.
 
+## Ambiguity function
+
+*Not formalized. The exact formula below follows in a few lines from lemmas that are proved in Lean, but the formula
+itself is not in the Lean files. The bound needs Weil's theorem (the Riemann hypothesis for curves over finite fields),
+which Mathlib does not have. Everything is checked numerically.*
+
+Shift the sign function by a point `T` and modulate it by a character `ψ` of the group `E(F_q)`:
+
+```
+Amb(T, ψ) = Σ_{U ∈ E(F_q)} ε(U) · ε(U + T) · ψ(U).
+```
+
+For `ψ = 1` this is the autocorrelation `A(T)`. When `E(F_q)` is cyclic of order `N` with generator `G`, it is the
+discrete periodic ambiguity function of the sequence `s(n) = ε(nG)`,
+
+```
+Amb(a, b) = Σ_{n mod N} s(n) · s(n + a) · e^{2πi·bn/N} = ⟨s, Xᵃ Zᵇ s⟩   up to a phase,
+```
+
+the overlaps of `s` with its images under the `N²` shift-and-modulation (Weyl–Heisenberg) operators. In radar terms
+it is the response to a delay `a` and a Doppler shift `b`.
+
+**Proposition.** Let `T = (t, y_T)` with `y_T ≠ 0`, and let `ξ_t(P) = χ(x(P) − t)`, `ξ_t(O) = 1`. Then
+
+```
+Amb(T, ψ) = χ(−1) · Σ_{φ : φ² = ψ} φ(T)⁻¹ · W(t, φ),        W(t, φ) = Σ_{P ∈ E(F_q)} ξ_t(P) · φ(P).
+```
+
+The sum runs over the characters `φ` of `E(F_q)` whose square is `ψ`. Each `W(t, φ)` is a real number and
+`|W(t, φ)| ≤ 2√q`.
+
+A character has either no square root or exactly `1 + R` of them, where `R` is the number of roots of `f` in `F_q`.
+So the proposition gives:
+
+- **Odd group order (`R = 0`).** The only square root is `φ = ψ^{(N+1)/2}`, hence
+  `|Amb(T, ψ)| = |W(t, φ)| ≤ 2√q` for every `T ≠ O` and every `ψ`. On the remaining line, `Amb(O, ψ) = −1` for
+  `ψ ≠ 1`. All `N² − 1` off-peak values are at most `2√q`, against the peak `Amb(O, 1) = N − 1`. The group does not
+  have to be cyclic.
+- **With 2-torsion (`R > 0`).** For `T` outside the 2-torsion, `|Amb(T, ψ)| ≤ 2(1 + R)√q`, and `Amb(T, ψ) = 0` when
+  `ψ` is not a square. But at `T_e = (e, 0)` the signs repeat up to a constant (`eps_root_add`), so
+  `|Amb(T_e, 1)| = N − 1 − R`: the ambiguity function has full-height peaks and is not flat.
+
+For `ψ = 1` the square roots are `1` and the 2-descent characters `δ_e`, with `W(t, 1) = −a(E_{∞,t})` and
+`W(t, δ_e) = −a(E_{e,t})`: the proposition becomes the theorem `autocorrelation`. For other `ψ` the numbers `W(t, φ)`
+are no longer traces of elliptic curves over `F_q`; they are traces of Frobenius on two-dimensional pieces of a larger
+Jacobian (step 4 below).
+
+**Results** ([`scripts/ambiguity_check.py`](scripts/ambiguity_check.py), the whole ambiguity function computed
+directly, one FFT per shift). The last column is `max |⟨v, D v⟩| · √(N+1)` for the unit vector `v = s/|s|` over the
+`N² − 1` nontrivial Weyl–Heisenberg operators `D`. It equals 1 for a SIC fiducial, and for every unit vector the root
+mean square of these overlaps is exactly `1/√(N+1)`.
+
+| sequence or array | lengths | max `\|Amb\|/√q` off the peak | max overlap / SIC value |
+|---|---|---|---|
+| elliptic, cyclic, `N` prime (9 curves) | `N` = 97 … 2083 | 1.99993 (cap 2) | 1.93 … 2.07 |
+| elliptic, cyclic, `N` composite (10 curves) | `N` = 111 … 3043 | 1.99997 (cap 2) | 1.93 … 2.12 |
+| elliptic, cyclic, 80 random curves | `p` = 31 … 293 | 1.9997 (cap 2) | |
+| elliptic, non-cyclic odd order (7 arrays) | `9×9` … `3×315` | 1.9997 (cap 2) | 1.93 … 2.08 |
+| elliptic with 2-torsion, shift by a 2-torsion point | `N` = 196 … 1014 | 13.2 … 32.1, equal to `(N−1−R)/√q` | |
+| elliptic with 2-torsion, all other shifts | same | 3.92 (`R = 1`, cap 4), 6.32 (`R = 3`, cap 8) | |
+| Legendre `χ(n)` | `N = p` = 307, 1009, 2003 | 1.988 (cap 2) | 1.97 … 2.00 |
+| Björck | `N = p` = 307, 1009 | 2.081 (cap `2 + 4/√p`) | 1.98 … 2.08 |
+| Alltop `e^{2πi·n³/p}` | `N = p` = 307, 1009 | exactly 1 | 1.000 … 1.002 |
+| random signs (12 samples) | `N` = 307, 1009 | 2.98 … 3.82, no cap | 3.0 … 3.8 |
+
+For the curves of odd order the script also checks, on every curve: the termwise identity of step 1 for every `U`
+and every shift; the formula of the proposition and the reality of `W` on a sample of shifts (error below `10⁻⁹`);
+and the first moment, which is exact: the mean of `|Amb(T, ψ)|²` over `T ≠ O` and all `ψ` is `N − 2`. The moments of
+`|Amb|²/q` are 1.013, 2.04, 5.12 at `p = 3001` and 0.976, 1.93, 4.78 on average over the 80 small curves. The
+Sato–Tate law predicts 1, 2, 5. That `W(t, φ)/√q` follows the Sato–Tate law is a numerical observation, not a proof.
+
+**Why.**
+
+1. *Termwise identity.* `pointwise` (proved in Lean) says `ε(U)·ε(U+T) = χ(−1)·ξ_t(2U + T)` for every `U`.
+2. *Change of variable.* If the order is odd, `U ↦ P = 2U + T` is a bijection (`sum_double_shift`), and
+   `ψ(U) = φ(2U) = φ(P)·φ(T)⁻¹`. This gives the formula with one term. In general the number of `U` with `2U = Q` is
+   `1 + Σ_e δ_e(Q)` (`halfCount_eq_bfun`), each `δ_e` is a character (`delta_add`), and the characters `φ·δ_e` are
+   exactly the other square roots of `ψ`. If `ψ` has no square root it is nontrivial on the 2-torsion, and the sum
+   over each fibre of doubling vanishes.
+3. *Reality.* `P ↦ −P` preserves `ξ_t` and conjugates `φ`, so `W(t, φ)` equals its own conjugate.
+4. *The bound.* `P ↦ ξ_t(P)·φ(P)` is a character of finite order on the divisors of `E`. The factor `φ` is
+   unramified: it comes from the unramified cover `Frobenius − 1 : E → E` with group `E(F_q)`. The factor `χ(x − t)`
+   is ramified exactly at `T` and `−T`, because `div(x − t) = (T) + (−T) − 2(O)`. So the conductor has degree 2, and
+   by Weil the L-function is a polynomial of degree `2g − 2 + 2 = 2` whose inverse roots `α, β` have absolute value
+   `√q`. Its linear coefficient is `W(t, φ) = −(α + β)`. This is the setting of Propositions 1 and 2 of
+   Kohel–Shparlinski (2000), who state the resulting bound for additive characters.
+   Geometrically: pull the genus-2 curve `v² = x − t` back along `Frobenius − 1`. The result has genus `N + 1`, the
+   group `E(F_q)` acts on it, and `W(t, φ)` is minus the trace of Frobenius on the part of its `H¹` where `E(F_q)`
+   acts through `φ` and `v ↦ −v` acts as `−1`. That part is two-dimensional. For `φ = 1` it is `E_{∞,t}`.
+
+Step 2 is what makes the constant small. Applied directly to `χ(y(U)·y(U+T))·ψ(U)`, the same Weil argument sees a
+conductor of degree 8 (the eight points over which `C_T` ramifies) and gives `8√q`. The lemma usually quoted in the
+elliptic-curve sequence literature, `|Σ ω(P)·χ(g(P))| ≤ 2·deg(g)·√q`, gives `12√q`. The substitution `P = 2U + T`
+splits that 8-dimensional space into four planes, one for each square root of `ψ` over the algebraic closure, and
+only `1 + R` of them are defined over `F_q`. This is the Prym decomposition above, twisted by `ψ`.
+
+**What is proved and what is not.**
+
+| statement | status |
+|---|---|
+| termwise identity, doubling bijection, fibres of doubling | proved in Lean (`pointwise`, `sum_double_shift`, `halfCount_eq_bfun`) |
+| the formula of the proposition, `W` real, mean of `\|Amb\|²` equal to `N − 2` | short paper proof from the Lean lemmas; not formalized; checked numerically |
+| `\|W(t, φ)\| ≤ 2√q`, hence `\|Amb\| ≤ 2√q` for odd order | paper proof that cites Weil's theorem; not formalized; checked numerically |
+| Sato–Tate distribution of `W(t, φ)/√q`, and that the constant 2 is approached | numerical only |
+
+**Lengths.** The construction needs a cyclic group `E(F_q)` of odd order `N`. For a prime `p ≥ 5` every odd `N` with
+`|N − p − 1| < 2√p` occurs (Deuring for the order, Rück for the cyclic structure; cited, not re-proved here). The
+script checks that every odd `N` from 3 to `10⁶` lies in such an interval for at least two primes. For all odd `N`
+this is the question of primes in intervals of length about `4√N`, which is open. Replacing the single zero `s(0)` by
+`±1` gives a genuinely binary sequence and changes each value by at most 2, so `|Amb| ≤ 2√q + 2 ≤ 2√N + 4`.
+
+**Comparison with known sequences.** The literature search was done with web sources. Chen (2008), Chen–Li–Xiao
+(2006), Perret (1991) and Alltop (1980) were read only through restatements in other papers.
+
+- *Alltop's cubic-phase sequence* (prime `N ≥ 5`, `N`-th roots of unity): `|Amb| = √N` for every nonzero delay and 0
+  on the Doppler axis. This is twice as flat as ours and essentially at the lower bound. It needs a prime length and
+  a complex alphabet.
+- *Legendre sequence.* [Benedetto–Benedetto–Woodworth 2012](https://arxiv.org/abs/1107.1887), Theorem 3.4:
+  `e^{−πi·mn/p}·A_p(χ)[m, n]` is real and at most `2/√p` in absolute value, by Weil's bound for Kloosterman sums.
+  **Our proposition is the elliptic-curve analogue of this theorem, with the same constant 2 and the same shape**
+  (an explicit phase times a real sum of Weil degree 2). The same bound `2√p` appears for the oscillator system of
+  [Gurevich–Hadani–Sochen 2008](https://arxiv.org/abs/0808.1495) and for the family of
+  [Wang–Gong 2011](https://arxiv.org/abs/0812.4487), which contains the Legendre sequence. All of these have prime
+  length `p`.
+- *Björck sequences* (prime `p`, two or three complex values): `|Amb| < 2√p + 4` (the same paper, Theorem 3.8).
+- *m-sequences and their relatives.* [Ding–Feng–Feng–Zhang 2013](https://arxiv.org/abs/1112.0383), Theorem 19:
+  `ζ_p^{Tr(γⁱ)}` of length `q − 1` has `|Amb| = √q` off the axes. For `p = 2` this is a binary ±1 sequence of length
+  `2^m − 1` that is twice as flat as ours.
+- *Elliptic-curve sequences.* Chen (2008), Chen–Li–Xiao (2006) and
+  [Mérai (2012)](https://publi.math.unideb.hu/paper/1655/download/10_5486_PMD_2012_5057.pdf) take the Legendre
+  symbol of a general function `g(nG)` and bound the well-distribution and correlation measures by
+  `O(√q·log q)`. Twisted complete sums of our type appear inside those proofs, bounded by `2·deg(g)·√q`. We found no
+  paper that states a bound or a formula for the ambiguity function of an elliptic-curve sequence.
+- *Lower bound.* For a ±1 sequence, `Σ_b |Amb(a, b)|² = N²` for every `a ≠ 0`, so `max |Amb| ≥ √N`. Our bound is
+  within a factor 2 of this, like Legendre and Björck.
+
+So the bound `O(√q)` for these sums was within reach of known lemmas with constant 8 or 12. What we did not find is
+the reduction of step 2, the resulting exact formula, and the constant 2. Given how close it is to the Legendre case,
+a specialist may regard it as a routine extension. What the construction adds in practice is the range of lengths:
+real sequences with entries `±1` (and one zero) of every odd length checked, prime or composite, and two-dimensional
+arrays, where the constructions above exist only for lengths `p`, `q − 1` or `p^n − 1`. We found no other
+construction with `max |Amb| ≤ c·√N` for arbitrary composite `N`; this is the absence of a search result, not a
+theorem. For a fixed prime length the sequences above are as good or better.
+
+**Relation to SIC-POVMs (Zauner's conjecture).** A SIC fiducial is a unit vector whose `N² − 1` overlaps all equal
+`1/√(N+1)`. Ours are bounded by `2√q/(N − 1) ≈ 2/√N`: at most twice the SIC value, with the right mean square,
+but spread over `[0, 2]` by the Sato–Tate law instead of being equal, and with `N − 1` of them (the line `T = O`)
+equal to `1/(N − 1)`. So this is not a SIC and not a step towards Zauner's conjecture. That conjecture is approached
+by different means: [Appleby–Flammia–Kopp](https://arxiv.org/abs/2501.03970) derive it in every dimension from the
+Stark conjectures and one further conjecture of their own. The nearest point of contact is
+[Yu–Wang](https://arxiv.org/abs/2612.07706): a fiducial with two phases placed by the Legendre symbol exists in
+prime dimension `p` only for `p = 3, 7, 19`, because the overlaps are governed by Frobenius traces of Legendre
+elliptic curves and these cannot all have the required absolute value. The same mechanism is at work here: our
+overlaps are Frobenius traces, and traces spread out.
+
+**По-русски.** Функция неопределённости `Amb(T, ψ) = Σ_U ε(U)·ε(U+T)·ψ(U)` — это перекрытия знаковой
+последовательности со всеми её сдвигами и модуляциями (группа Вейля–Гейзенберга). При `y_T ≠ 0` она равна
+`χ(−1)·Σ_{φ²=ψ} φ(T)⁻¹·W(t, φ)`, где `W(t, φ) = Σ_P χ(x(P) − t)·φ(P)` — вещественное число, `|W| ≤ 2√q`. При
+нечётном порядке группы квадратный корень из `ψ` один, поэтому все `N² − 1` боковых значений не больше `2√q`
+(пик равен `N − 1`); группа может быть и нециклической. При наличии 2-кручения сдвиг на точку порядка 2 даёт пик
+полной высоты, и функция не плоская. Формула получается в несколько строк из лемм, доказанных в Lean (`pointwise`,
+`sum_double_shift`, `halfCount_eq_bfun`), но сама в Lean не записана; оценка `2√q` — это теорема Вейля для
+L-функции степени 2, она не формализована. Распределение `W/√q` по Сато–Тейту — только численное наблюдение.
+Скрипт [`scripts/ambiguity_check.py`](scripts/ambiguity_check.py) считает всю функцию напрямую: 19 циклических
+кривых с `N` от 97 до 3043 (простые и составные), ещё 80 малых, 7 нециклических; максимум `|Amb|/√q` равен 1.99997.
+Сравнение: это аналог теоремы Бенедетто–Бенедетто–Вудворта для последовательности Лежандра (та же константа 2), а
+оценка `O(√q)` с константой 8 или 12 следовала из известных лемм. Последовательность Олтопа и двоичные
+m-последовательности вдвое более плоские, но существуют только для длин `p` и `2^m − 1`. Наши длины — все проверенные
+нечётные `N` (до `10⁶`), включая составные. К гипотезе Цаунера результат отношения не имеет: у SIC все перекрытия
+равны `1/√(N+1)`, у нас они лишь не больше примерно удвоенного этого значения и разбросаны по закону Сато–Тейта.
+Работ, где оценивалась бы функция неопределённости последовательности на эллиптической кривой, поиск не нашёл.
+
 ## Status of the formalization
 
 | Declaration | Statement | Status |
@@ -252,6 +424,10 @@ python3 scripts/superlattice_gaps.py
 
 ```bash
 python3 scripts/arrays_2d.py
+```
+
+```bash
+python3 scripts/ambiguity_check.py
 ```
 
 ## Proof sketch
